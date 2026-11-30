@@ -9,6 +9,7 @@ An *item* is one run of text with a role:
   header    big validity header "Ab Mo. 30.11. bis Sa. 5.12."
   footnote  legal footer text (size <= 6.5 near the bottom)
 """
+
 from __future__ import annotations
 
 import re
@@ -59,8 +60,9 @@ def _short_font(name: str) -> str:
     return name.split("+")[-1]
 
 
-def _classify_span(text: str, font: str, size: float, rotated: bool, bbox: fitz.Rect,
-                   page_h: float) -> str:
+def _classify_span(
+    text: str, font: str, size: float, rotated: bool, bbox: fitz.Rect, page_h: float
+) -> str:
     t = text.strip()
     if "LidlFontPrice" in font and size >= 15 and fields.parse_price(t) is not None:
         return "price"
@@ -70,8 +72,15 @@ def _classify_span(text: str, font: str, size: float, rotated: bool, bbox: fitz.
         return "footnote"
     if size >= 14 and fields.parse_validity(t, _DUMMY_ANCHOR):
         return "header"
-    if "LidlFontPro-Bold" == font and 9.5 <= size <= 12.5 and re.search(r"[A-Za-zÄÖÜäöüß]{3,}", t) \
-            and not re.search(r"%|Lidl\s*Plus|^/|^(?:Ab|Oder|Nur|Bis|Statt)\s|Punkte|/5\b|lidl\.de|online|Gültig", t):
+    if (
+        "LidlFontPro-Bold" == font
+        and 9.5 <= size <= 12.5
+        and re.search(r"[A-Za-zÄÖÜäöüß]{3,}", t)
+        and not re.search(
+            r"%|Lidl\s*Plus|^/|^(?:Ab|Oder|Nur|Bis|Statt)\s|Punkte|/5\b|lidl\.de|online|Gültig",
+            t,
+        )
+    ):
         return "title"  # wine/online tiles use the wide font for names
     if "CondPro" in font:
         if 9.2 <= size <= 13 and "Bold" in font:
@@ -106,18 +115,33 @@ def extract_text_layout(page: fitz.Page, number: int) -> PageLayout:
                 font = _short_font(s["font"])
                 bbox = fitz.Rect(s["bbox"])
                 role = _classify_span(txt, font, s["size"], rotated, bbox, lay.height)
-                if cur is not None and cur.role == role and role != "price" and \
-                        abs(cur.size - s["size"]) < 1.5:
+                if (
+                    cur is not None
+                    and cur.role == role
+                    and role != "price"
+                    and abs(cur.size - s["size"]) < 1.5
+                ):
                     cur.text += txt
                     cur.bbox |= bbox
                     continue
-                cur = Item(text=txt, bbox=bbox, role=role, size=s["size"], font=font,
-                           rotated=rotated, bullet=txt.startswith("\u00a0"))
+                cur = Item(
+                    text=txt,
+                    bbox=bbox,
+                    role=role,
+                    size=s["size"],
+                    font=font,
+                    rotated=rotated,
+                    bullet=txt.startswith("\u00a0"),
+                )
                 lay.items.append(cur)
     # The header phrase may be split over spans; classify joined big lines again
     for it in lay.items:
         it.text = re.sub(r"[ \t]+", " ", it.text).strip()
-        if it.role == "small" and it.size >= 14 and fields.parse_validity(it.text, _DUMMY_ANCHOR):
+        if (
+            it.role == "small"
+            and it.size >= 14
+            and fields.parse_validity(it.text, _DUMMY_ANCHOR)
+        ):
             it.role = "header"
     _merge_split_headers(lay)
     return lay
@@ -125,11 +149,19 @@ def extract_text_layout(page: fitz.Page, number: int) -> PageLayout:
 
 def _merge_split_headers(lay: PageLayout) -> None:
     """'Ab' 'Mo.' '30.11.' may come as separate big spans; join spans on one baseline."""
-    bigs = [i for i in lay.items if i.size >= 14 and i.role in ("small", "header") and not i.rotated]
+    bigs = [
+        i
+        for i in lay.items
+        if i.size >= 14 and i.role in ("small", "header") and not i.rotated
+    ]
     bigs.sort(key=lambda i: (round(i.bbox.y1), i.bbox.x0))
     rows: list[list[Item]] = []
     for it in bigs:
-        if rows and abs(rows[-1][-1].bbox.y1 - it.bbox.y1) < 3 and it.bbox.x0 - rows[-1][-1].bbox.x1 < 20:
+        if (
+            rows
+            and abs(rows[-1][-1].bbox.y1 - it.bbox.y1) < 3
+            and it.bbox.x0 - rows[-1][-1].bbox.x1 < 20
+        ):
             rows[-1].append(it)
         else:
             rows.append([it])
@@ -137,7 +169,9 @@ def _merge_split_headers(lay: PageLayout) -> None:
         if len(row) < 2:
             continue
         text = " ".join(i.text for i in row)
-        if fields.parse_validity(text, _DUMMY_ANCHOR) and not any(i.role == "header" for i in row):
+        if fields.parse_validity(text, _DUMMY_ANCHOR) and not any(
+            i.role == "header" for i in row
+        ):
             bbox = fitz.Rect(row[0].bbox)
             for i in row[1:]:
                 bbox |= i.bbox
@@ -149,15 +183,21 @@ def _merge_split_headers(lay: PageLayout) -> None:
 
 _DESC_HINT = re.compile(
     r"^(Je\b|Versch|Ca\.|ca\.|\d+\s*(?:kg|g|l|ml)\b|1\s*(?:kg|l)\s*=|kg-Preis|Gekühlt|Tiefgefroren|"
-    r"Normalpreis|Mit\s|In\s|Aus\s|\d)", re.IGNORECASE)
+    r"Normalpreis|Mit\s|In\s|Aus\s|\d)",
+    re.IGNORECASE,
+)
 
 
-def extract_ocr_layout(page: fitz.Page, number: int, words: list[OcrWord]) -> PageLayout:
+def extract_ocr_layout(
+    page: fitz.Page, number: int, words: list[OcrWord]
+) -> PageLayout:
     """OCR path: no fonts, so roles come from glyph height and position.
 
     Lower confidence by design; items carry source='ocr'.
     """
-    lay = PageLayout(number=number, width=page.rect.width, height=page.rect.height, method="ocr")
+    lay = PageLayout(
+        number=number, width=page.rect.width, height=page.rect.height, method="ocr"
+    )
     lay.word_count = len(words)
     lay.image_boxes = []
     words = [w for w in words if w.conf >= 30]
@@ -175,7 +215,11 @@ def extract_ocr_layout(page: fitz.Page, number: int, words: list[OcrWord]) -> Pa
             w = ws[i]
             h = w.bbox[3] - w.bbox[1]
             txt = w.text
-            if i + 1 < len(ws) and re.fullmatch(r"\d{1,4}[.,]", txt) and re.fullmatch(r"\d{2}\*?", ws[i + 1].text):
+            if (
+                i + 1 < len(ws)
+                and re.fullmatch(r"\d{1,4}[.,]", txt)
+                and re.fullmatch(r"\d{2}\*?", ws[i + 1].text)
+            ):
                 txt = txt + ws[i + 1].text
                 bb = fitz.Rect(w.bbox) | fitz.Rect(ws[i + 1].bbox)
                 i += 1
@@ -189,7 +233,16 @@ def extract_ocr_layout(page: fitz.Page, number: int, words: list[OcrWord]) -> Pa
             line_text = " ".join(x.text for x in ws)
             in_header = bool(re.search(r"\b(Ab|bis)\b", line_text))
             if h >= 16 and not in_header and fields.parse_price(txt) is not None:
-                lay.items.append(Item(text=txt, bbox=bb, role="price", size=h, source="ocr", conf=w.conf))
+                lay.items.append(
+                    Item(
+                        text=txt,
+                        bbox=bb,
+                        role="price",
+                        size=h,
+                        source="ocr",
+                        conf=w.conf,
+                    )
+                )
             else:
                 rest.append(w)
             i += 1

@@ -3,6 +3,7 @@
 Only the Python standard library is used. The PDF is treated as untrusted: it is written to a
 fresh directory named after its SHA-256, never executed, and only parsed afterwards.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -30,15 +31,23 @@ def _host_allowed(host: str, allowed: tuple[str, ...]) -> bool:
 
 
 def safe_filename(url: str) -> str:
-    name = Path(urllib.parse.unquote(urllib.parse.urlparse(url).path)).name or "prospekt.pdf"
+    name = (
+        Path(urllib.parse.unquote(urllib.parse.urlparse(url).path)).name
+        or "prospekt.pdf"
+    )
     name = re.sub(r"[^A-Za-z0-9._-]+", "_", name)[:150]
     if not name.lower().endswith(".pdf"):
         name += ".pdf"
     return name
 
 
-def download_pdf(url: str, download_root: Path, allowed_hosts: tuple[str, ...] | None = DEFAULT_ALLOWED_HOSTS,
-                 timeout: float = 60.0, opener=urllib.request.urlopen) -> tuple[Path, dict]:
+def download_pdf(
+    url: str,
+    download_root: Path,
+    allowed_hosts: tuple[str, ...] | None = DEFAULT_ALLOWED_HOSTS,
+    timeout: float = 60.0,
+    opener=urllib.request.urlopen,
+) -> tuple[Path, dict]:
     """Return (path to the saved PDF, metadata). Raises DownloadError on any problem.
 
     The file ends up in `<download_root>/<sha256[:16]>/<name>.pdf`, next to `download.json`
@@ -48,13 +57,19 @@ def download_pdf(url: str, download_root: Path, allowed_hosts: tuple[str, ...] |
     if parsed.scheme != "https":
         raise DownloadError(f"only https URLs are accepted: {url}")
     if allowed_hosts and not _host_allowed(parsed.hostname or "", allowed_hosts):
-        raise DownloadError(f"host {parsed.hostname!r} is not in the allowed list {allowed_hosts}; "
-                            "use --allow-any-host to override")
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf"})
+        raise DownloadError(
+            f"host {parsed.hostname!r} is not in the allowed list {allowed_hosts}; "
+            "use --allow-any-host to override"
+        )
+    req = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf"}
+    )
     download_root.mkdir(parents=True, exist_ok=True)
     sha = hashlib.sha256()
     size = 0
-    with tempfile.NamedTemporaryFile(dir=download_root, prefix=".part-", delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(
+        dir=download_root, prefix=".part-", delete=False
+    ) as tmp:
         tmp_path = Path(tmp.name)
         try:
             with opener(req, timeout=timeout) as resp:
@@ -70,12 +85,16 @@ def download_pdf(url: str, download_root: Path, allowed_hosts: tuple[str, ...] |
                         break
                     if first:
                         if not chunk.startswith(b"%PDF-"):
-                            raise DownloadError(f"response is not a PDF (starts with {chunk[:8]!r}, "
-                                                f"content-type {ctype!r})")
+                            raise DownloadError(
+                                f"response is not a PDF (starts with {chunk[:8]!r}, "
+                                f"content-type {ctype!r})"
+                            )
                         first = False
                     size += len(chunk)
                     if size > MAX_BYTES:
-                        raise DownloadError(f"file larger than {MAX_BYTES // (1024 * 1024)} MB")
+                        raise DownloadError(
+                            f"file larger than {MAX_BYTES // (1024 * 1024)} MB"
+                        )
                     sha.update(chunk)
                     tmp.write(chunk)
                 if first:
@@ -94,8 +113,16 @@ def download_pdf(url: str, download_root: Path, allowed_hosts: tuple[str, ...] |
         tmp_path.unlink()
     else:
         shutil.move(str(tmp_path), target)
-    meta = {"url": url, "final_url": final_url, "content_type": ctype, "bytes": size,
-            "sha256": digest, "downloaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
-            "file": target.name}
-    (target_dir / "download.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    meta = {
+        "url": url,
+        "final_url": final_url,
+        "content_type": ctype,
+        "bytes": size,
+        "sha256": digest,
+        "downloaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "file": target.name,
+    }
+    (target_dir / "download.json").write_text(
+        json.dumps(meta, indent=2), encoding="utf-8"
+    )
     return target, meta

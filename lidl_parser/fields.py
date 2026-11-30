@@ -1,4 +1,5 @@
 """Pure text parsers for Lidl flyer fields. No PDF access here, so they are easy to test."""
+
 from __future__ import annotations
 
 import re
@@ -29,7 +30,10 @@ _PRICE_IN_TEXT_RE = re.compile(r"(?<![\d/])(\d{1,4})[.,](\d{2})(?!\d)")
 
 def find_prices(text: str) -> list[float]:
     """All prices like 1.99 / 1,99 inside a longer string, in order."""
-    return [round(int(a) + int(b) / 100, 2) for a, b in _PRICE_IN_TEXT_RE.findall(text or "")]
+    return [
+        round(int(a) + int(b) / 100, 2)
+        for a, b in _PRICE_IN_TEXT_RE.findall(text or "")
+    ]
 
 
 _DISCOUNT_RE = re.compile(r"^\s*[-–]\s*(\d{1,2})\s*%\s*$")
@@ -43,7 +47,9 @@ def parse_discount(text: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def discount_matches(price: float, old_price: float, discount: int, tolerance: int = 1) -> bool:
+def discount_matches(
+    price: float, old_price: float, discount: int, tolerance: int = 1
+) -> bool:
     """Lidl rounds the percentage; allow +-tolerance points."""
     if not old_price:
         return False
@@ -83,13 +89,31 @@ def parse_unit_price(text: str | None) -> str | None:
 _NUM = r"\d+(?:[.,]\d+)?"
 _QTY = r"(?:\d+\s*x\s*)?" + _NUM + r"(?:\s*[-–/]\s*" + _NUM + r")*\s*"
 _PACKAGE_JE_RE = re.compile(
-    r"\bJe\s+(?P<size>" + _QTY + _UNIT + r"(?:\s*[-–]\s*" + _NUM + r"\s*" + _UNIT + r")?"
-    r"|(?:Paar|Packung|Set|Stück|Stk\.|Rolle|Beutel|Pack|Topf|Bund|Schale|Netz|Flasche|Dose|Glas))")
+    r"\bJe\s+(?P<size>"
+    + _QTY
+    + _UNIT
+    + r"(?:\s*[-–]\s*"
+    + _NUM
+    + r"\s*"
+    + _UNIT
+    + r")?"
+    r"|(?:Paar|Packung|Set|Stück|Stk\.|Rolle|Beutel|Pack|Topf|Bund|Schale|Netz|Flasche|Dose|Glas))"
+)
 # "Ca." only for weights/volumes ("Ca. 1,9–2,1 kg"); "ca. 32 cm" is a dimension, not a package size
 _WEIGHT = r"(?:kg|g|l|ml)(?![A-Za-zäöüß])"
 _PACKAGE_CA_RE = re.compile(
-    r"(?:^|[.;]\s|\s)[Cc]a\.\s+(?P<size>" + _NUM + r"(?:\s*[-–]\s*" + _NUM + r")?\s*" + _WEIGHT +
-    r"(?:\s*[-–]\s*" + _NUM + r"\s*" + _WEIGHT + r")?)")
+    r"(?:^|[.;]\s|\s)[Cc]a\.\s+(?P<size>"
+    + _NUM
+    + r"(?:\s*[-–]\s*"
+    + _NUM
+    + r")?\s*"
+    + _WEIGHT
+    + r"(?:\s*[-–]\s*"
+    + _NUM
+    + r"\s*"
+    + _WEIGHT
+    + r")?)"
+)
 
 
 def parse_package_size(text: str | None) -> str | None:
@@ -123,12 +147,17 @@ def _join_soft(text: str) -> str:
 _WD = r"(?:Mo|Di|Mi|Do|Fr|Sa|So)\.?"
 _DM = r"(\d{1,2})\.\s?(\d{1,2})\.(?:(\d{2,4}))?"
 _HEADER_RE = re.compile(
-    rf"\bAb\s+(?:{_WD}\s*)?{_DM}(?:\s*(?:bis|–|-)\s*(?:{_WD}\s*)?{_DM})?", re.IGNORECASE)
-_GUELTIG_RE = re.compile(rf"Gültig\s+(?:vom|ab)\s+{_DM}\s*(?:[-–]|bis)\s*{_DM}", re.IGNORECASE)
+    rf"\bAb\s+(?:{_WD}\s*)?{_DM}(?:\s*(?:bis|–|-)\s*(?:{_WD}\s*)?{_DM})?", re.IGNORECASE
+)
+_GUELTIG_RE = re.compile(
+    rf"Gültig\s+(?:vom|ab)\s+{_DM}\s*(?:[-–]|bis)\s*{_DM}", re.IGNORECASE
+)
 _RANGE_RE = re.compile(rf"{_DM}\s*[-–]\s*{_DM}")
 
 
-def resolve_day_month(day: int, month: int, anchor: date, year: int | None = None) -> date | None:
+def resolve_day_month(
+    day: int, month: int, anchor: date, year: int | None = None
+) -> date | None:
     """Turn 'D.M.' without year into a date close to the flyer week (handles New Year)."""
     if year is not None:
         if year < 100:
@@ -157,7 +186,9 @@ def _mk(g: tuple, anchor: date) -> date | None:
     return resolve_day_month(int(d), int(m), anchor, int(y) if y else None)
 
 
-def parse_validity(text: str | None, anchor: date) -> tuple[date | None, date | None] | None:
+def parse_validity(
+    text: str | None, anchor: date
+) -> tuple[date | None, date | None] | None:
     """Parse 'Ab Mo. 30.11. bis Sa. 5.12.', 'Ab Do. 3.12.' or 'Gültig vom 3.12.–9.12.'.
 
     Returns (from, to); `to` is None when only a start date is printed.
@@ -215,6 +246,7 @@ def week_saturday(monday: date) -> date:
 
 # --- names --------------------------------------------------------------------
 
+
 def join_title_lines(lines: list[str]) -> str:
     """Join wrapped title lines: 'Hähnchen-' + 'Brustfilets' -> 'Hähnchen-Brustfilets',
     soft hyphen 'MÖVEN­' + 'PICK' -> 'MÖVENPICK'."""
@@ -248,9 +280,16 @@ def is_brand_line(line: str) -> bool:
 
 # --- multi-value unit prices ---------------------------------------------------------
 
-_BASE = {"g": ("kg", 0.001), "kg": ("kg", 1.0), "ml": ("l", 0.001), "cl": ("l", 0.01), "l": ("l", 1.0)}
+_BASE = {
+    "g": ("kg", 0.001),
+    "kg": ("kg", 1.0),
+    "ml": ("l", 0.001),
+    "cl": ("l", 0.01),
+    "l": ("l", 1.0),
+}
 _PKG_MULTI_RE = re.compile(
-    r"^(?:(?P<count>\d+)\s*x\s*)?(?P<qtys>\d+(?:[.,]\d+)?(?:\s*/\s*\d+(?:[.,]\d+)?)*)\s*(?P<unit>kg|g|ml|cl|l)$")
+    r"^(?:(?P<count>\d+)\s*x\s*)?(?P<qtys>\d+(?:[.,]\d+)?(?:\s*/\s*\d+(?:[.,]\d+)?)*)\s*(?P<unit>kg|g|ml|cl|l)$"
+)
 _UP_RE = re.compile(r"^1\s*(?P<unit>kg|l)\s*=\s*(?P<vals>\d+\.\d{2}(?:/\d+\.\d{2})*)$")
 
 
@@ -258,8 +297,12 @@ def _num(s: str) -> float:
     return float(s.replace(",", "."))
 
 
-def split_unit_price_variants(price: float | None, package_size: str | None,
-                              unit_price: str | None, tolerance: float = 0.02) -> list[dict] | None:
+def split_unit_price_variants(
+    price: float | None,
+    package_size: str | None,
+    unit_price: str | None,
+    tolerance: float = 0.02,
+) -> list[dict] | None:
     """Match '1 kg = 11.10/10.57' to 'Je 400/420 g' and prove it with arithmetic.
 
     Returns [{'package_size': '400 g', 'unit_price': '1 kg = 11.10'}, ...] only when the number of
@@ -290,6 +333,7 @@ def split_unit_price_variants(price: float | None, package_size: str | None,
     if not all(ok(expected[i], vals[i]) for i in order):
         # best unique assignment (lists are tiny, so brute force is fine)
         from itertools import permutations
+
         best = None
         for perm in permutations(range(len(vals))):
             if all(ok(expected[i], vals[perm[i]]) for i in range(len(qtys))):
@@ -299,5 +343,10 @@ def split_unit_price_variants(price: float | None, package_size: str | None,
             return None
         order = best
     prefix = f"{count}x " if count > 1 else ""
-    return [{"package_size": f"{prefix}{q} {pm.group('unit')}",
-             "unit_price": f"1 {base} = {vals[order[i]]:.2f}"} for i, q in enumerate(qtys)]
+    return [
+        {
+            "package_size": f"{prefix}{q} {pm.group('unit')}",
+            "unit_price": f"1 {base} = {vals[order[i]]:.2f}",
+        }
+        for i, q in enumerate(qtys)
+    ]

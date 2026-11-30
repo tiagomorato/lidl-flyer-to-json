@@ -1,4 +1,5 @@
 """Quality report (JSON + Markdown) next to the parser output."""
+
 from __future__ import annotations
 
 import collections
@@ -13,7 +14,9 @@ def summarize(result: dict, stats: dict) -> dict:
         "source_pdf": result["source_pdf"],
         "pages_total": result["page_count"],
         "pages_parsed": len(result["pages"]),
-        "pages_by_method": dict(collections.Counter(pg["extraction_method"] for pg in result["pages"])),
+        "pages_by_method": dict(
+            collections.Counter(pg["extraction_method"] for pg in result["pages"])
+        ),
         "products": len(prods),
         "with_price": sum(p["price"] is not None for p in prods),
         "with_old_price": sum(p["old_price"] is not None for p in prods),
@@ -22,14 +25,24 @@ def summarize(result: dict, stats: dict) -> dict:
         "with_brand": sum(p["brand"] is not None for p in prods),
         "with_discount": sum(p["discount_percent"] is not None for p in prods),
         "lidl_plus_required": sum(p["lidl_plus_required"] for p in prods),
-        "extraction_method": dict(collections.Counter(p["extraction_method"] for p in prods)),
+        "extraction_method": dict(
+            collections.Counter(p["extraction_method"] for p in prods)
+        ),
         "confidence_below_0_7": sum(p["confidence"] < 0.7 for p in prods),
-        "products_with_price_variants": sum(any(v["kind"] == "price" for v in p["variants"]) for p in prods),
-        "price_tiles_in_products": sum(max(1, sum(v["kind"] == "price" for v in p["variants"])) for p in prods),
-        "products_with_package_variants": sum(any(v["kind"] == "package" for v in p["variants"]) for p in prods),
+        "products_with_price_variants": sum(
+            any(v["kind"] == "price" for v in p["variants"]) for p in prods
+        ),
+        "price_tiles_in_products": sum(
+            max(1, sum(v["kind"] == "price" for v in p["variants"])) for p in prods
+        ),
+        "products_with_package_variants": sum(
+            any(v["kind"] == "package" for v in p["variants"]) for p in prods
+        ),
         "price_anchors_total": sum(s["price_anchors"] for s in stats["pages"]),
         "orphan_prices": sum(s["orphan_prices"] for s in stats["pages"]),
-        "unpaired_product_like_name_blocks": sum(s["unpaired_product_like"] for s in stats["pages"]),
+        "unpaired_product_like_name_blocks": sum(
+            s["unpaired_product_like"] for s in stats["pages"]
+        ),
         "warnings_by_code": dict(w),
         "counters": stats["counters"],
     }
@@ -38,7 +51,11 @@ def summarize(result: dict, stats: dict) -> dict:
 def write_quality_report(result: dict, stats: dict, out_dir: Path) -> Path:
     s = summarize(result, stats)
     (out_dir / "quality-report.json").write_text(
-        json.dumps({"summary": s, "pages": stats["pages"]}, ensure_ascii=False, indent=2), encoding="utf-8")
+        json.dumps(
+            {"summary": s, "pages": stats["pages"]}, ensure_ascii=False, indent=2
+        ),
+        encoding="utf-8",
+    )
     lines = [
         f"# Quality report: {result['source_pdf']}",
         "",
@@ -74,17 +91,25 @@ def write_quality_report(result: dict, stats: dict, out_dir: Path) -> Path:
         "|---:|---|---:|---:|---:|---:|---:|---|",
     ]
     for p in stats["pages"]:
-        lines.append(f"| {p['page']} | {p['method']} | {p['price_anchors']} | {p['products']} | {p['with_price']} | "
-                     f"{p['orphan_prices']} | {p['unpaired_product_like']} | {'; '.join(p['headers'])} |")
+        lines.append(
+            f"| {p['page']} | {p['method']} | {p['price_anchors']} | {p['products']} | {p['with_price']} | "
+            f"{p['orphan_prices']} | {p['unpaired_product_like']} | {'; '.join(p['headers'])} |"
+        )
     repeats = collections.defaultdict(list)
     for pg in result["pages"]:
         for p in pg["products"]:
             repeats[(p["name"], p["price"])].append(p["id"])
     rep = {k: v for k, v in repeats.items() if len(v) > 1}
-    lines += ["", "## Same name and price more than once", "",
-              "These are separate tiles in the PDF, kept on purpose (in this flyer page 5 is the "
-              "cover and repeats offers from inner pages). Same-page repeats would be flagged "
-              "as `possible_duplicate` warnings." if rep else "None."]
+    lines += [
+        "",
+        "## Same name and price more than once",
+        "",
+        "These are separate tiles in the PDF, kept on purpose (in this flyer page 5 is the "
+        "cover and repeats offers from inner pages). Same-page repeats would be flagged "
+        "as `possible_duplicate` warnings."
+        if rep
+        else "None.",
+    ]
     for (name, price), ids in sorted(rep.items(), key=lambda kv: kv[1]):
         lines.append(f"- {name} @ {price}: {', '.join(ids)}")
     path = out_dir / "quality-report.md"
