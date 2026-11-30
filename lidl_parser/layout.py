@@ -81,7 +81,7 @@ def _classify_span(text: str, font: str, size: float, rotated: bool, bbox: fitz.
     return "small"
 
 
-from datetime import date as _date  # noqa: E402
+from datetime import date as _date
 
 _DUMMY_ANCHOR = _date(2026, 1, 1)
 
@@ -149,7 +149,7 @@ def _merge_split_headers(lay: PageLayout) -> None:
 
 _DESC_HINT = re.compile(
     r"^(Je\b|Versch|Ca\.|ca\.|\d+\s*(?:kg|g|l|ml)\b|1\s*(?:kg|l)\s*=|kg-Preis|Gekühlt|Tiefgefroren|"
-    r"Normalpreis|Mit\s|In\s|Aus\s|\d)", re.I)
+    r"Normalpreis|Mit\s|In\s|Aus\s|\d)", re.IGNORECASE)
 
 
 def extract_ocr_layout(page: fitz.Page, number: int, words: list[OcrWord]) -> PageLayout:

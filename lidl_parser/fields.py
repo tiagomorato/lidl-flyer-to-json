@@ -123,8 +123,8 @@ def _join_soft(text: str) -> str:
 _WD = r"(?:Mo|Di|Mi|Do|Fr|Sa|So)\.?"
 _DM = r"(\d{1,2})\.\s?(\d{1,2})\.(?:(\d{2,4}))?"
 _HEADER_RE = re.compile(
-    rf"\bAb\s+(?:{_WD}\s*)?{_DM}(?:\s*(?:bis|–|-)\s*(?:{_WD}\s*)?{_DM})?", re.I)
-_GUELTIG_RE = re.compile(rf"Gültig\s+(?:vom|ab)\s+{_DM}\s*(?:[-–]|bis)\s*{_DM}", re.I)
+    rf"\bAb\s+(?:{_WD}\s*)?{_DM}(?:\s*(?:bis|–|-)\s*(?:{_WD}\s*)?{_DM})?", re.IGNORECASE)
+_GUELTIG_RE = re.compile(rf"Gültig\s+(?:vom|ab)\s+{_DM}\s*(?:[-–]|bis)\s*{_DM}", re.IGNORECASE)
 _RANGE_RE = re.compile(rf"{_DM}\s*[-–]\s*{_DM}")
 
 

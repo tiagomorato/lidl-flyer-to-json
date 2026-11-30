@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import collections
-import os
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
+import os
 import re
-from datetime import date, datetime, timezone
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pymupdf as fitz
@@ -67,7 +67,7 @@ def _page_validity_fn(lay: PageLayout, monday: date | None, flyer_from, flyer_to
 
 
 _TITLEISH = re.compile(r"[A-Za-zÄÖÜäöüß]{4,}")
-_QTY_LABEL = re.compile(r"^\s*(?:ca\.\s*)?(?:Ø\s*)?\d[\d.,]*\s*(?:x\s*\d+\s*)?(?:Stück|Stk\.?|cm|mm|m|l|ml|g|kg|er)\b", re.I)
+_QTY_LABEL = re.compile(r"^\s*(?:ca\.\s*)?(?:Ø\s*)?\d[\d.,]*\s*(?:x\s*\d+\s*)?(?:Stück|Stk\.?|cm|mm|m|l|ml|g|kg|er)\b", re.IGNORECASE)
 
 
 def _rect_gap(a, b) -> float:
@@ -253,7 +253,7 @@ def parse_pdf(pdf_path: Path, out_dir: Path, ocr_pages: set[int] | None = None,
         "source_pdf": pdf_path.name,
         "source_sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
         "page_count": doc.page_count,
-        "parsed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "parsed_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "parser_version": "0.2.0",
         "pages": out_pages,
         "warnings": warnings,

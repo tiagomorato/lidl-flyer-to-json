@@ -12,7 +12,7 @@ import shutil
 import tempfile
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 DEFAULT_ALLOWED_HOSTS = ("assets.leaflets.schwarz", "lidl.de")
@@ -95,7 +95,7 @@ def download_pdf(url: str, download_root: Path, allowed_hosts: tuple[str, ...] |
     else:
         shutil.move(str(tmp_path), target)
     meta = {"url": url, "final_url": final_url, "content_type": ctype, "bytes": size,
-            "sha256": digest, "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "sha256": digest, "downloaded_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "file": target.name}
     (target_dir / "download.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return target, meta

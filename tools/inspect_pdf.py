@@ -1,5 +1,9 @@
 """Per-page inventory of a flyer PDF: text layer, prices in text, vector drawings, images."""
-import sys, re, json, fitz
+import re
+import sys
+
+import fitz
+
 PRICE = re.compile(r"^\d{1,3}[.,]\d{2}\*?$")
 doc = fitz.open(sys.argv[1])
 rows = []

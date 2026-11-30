@@ -14,9 +14,9 @@ from pathlib import Path
 # run with `python3 -I` (isolated): add only this code directory, never the PDF's directory
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lidl_parser.download import DEFAULT_ALLOWED_HOSTS, DownloadError, download_pdf  # noqa: E402
-from lidl_parser.parser import parse_pdf  # noqa: E402
-from lidl_parser.report import write_quality_report  # noqa: E402
+from lidl_parser.download import DEFAULT_ALLOWED_HOSTS, DownloadError, download_pdf
+from lidl_parser.parser import parse_pdf
+from lidl_parser.report import write_quality_report
 
 
 def _pages(spec: str | None) -> set[int] | None:

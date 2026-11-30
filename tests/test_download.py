@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lidl_parser.download import DownloadError, download_pdf, safe_filename  # noqa: E402
+from lidl_parser.download import DownloadError, download_pdf, safe_filename
 
 URL = "https://assets.leaflets.schwarz/leaflets/pdfs/01a21dc2-0dc2-7a76-926d-5b694a87ca92/Aktionsprospekt-07-12-2026-12-12-2026-00.pdf"
 

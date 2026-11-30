@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import pymupdf as fitz  # noqa: E402
-from lidl_parser.ocr import ocr_page  # noqa: E402
+import pymupdf as fitz
+
+from lidl_parser.ocr import ocr_page
 
 pdf, out = sys.argv[1], sys.argv[2]
 doc = fitz.open(pdf)
