@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# environments
+.venv/
+venv/
+.env
+
+# flyers and generated output (never commit PDFs or extracted data)
+*.pdf
+input/
+output/
+debug/
+quality-report.*
+*.part
+.part-*
+
+# editors and OS
+.DS_Store
+.vscode/
+.idea/
